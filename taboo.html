@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Taboo - Gioco di Parole</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+
+      --team-a: #4f46e5;
+      --team-a-light: #eef2ff;
+      --team-b: #db2777;
+      --team-b-light: #fdf2f8;
+
+      --success: #10b981;
+      --success-dark: #059669;
+      --danger: #ef4444;
+      --danger-dark: #dc2626;
+      --warning: #f59e0b;
+      --warning-dark: #d97706;
+
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.1), 0 8px 10px -6px rgba(15, 23, 42, 0.05);
+      --shadow-lg: 0 20px 35px -10px rgba(15, 23, 42, 0.15);
+      --radius: 20px;
+      --radius-sm: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font);
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      line-height: 1.4;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 460px;
+      margin: 0 auto;
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes cardPop {
+      0% { opacity: 0; transform: scale(0.92) translateY(12px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+
+    .card-panel {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--border);
+    }
+
+    /* HEADER / LOGO */
+    .logo-header {
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    .logo-badge {
+      display: inline-block;
+      background: linear-gradient(135deg, var(--team-a), var(--team-b));
+      color: #fff;
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: 3px;
+      padding: 10px 28px;
+      border-radius: 999px;
+      box-shadow: var(--shadow-md);
+      text-transform: uppercase;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-top: 8px;
+    }
+
+    /* FORM SETUP */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .form-group:last-child {
+      margin-bottom: 0;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 12px 14px;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 1rem;
+      font-family: inherit;
+      color: var(--text);
+      background: #f8fafc;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+
+    input[type="text"]:focus,
+    select:focus {
+      border-color: var(--team-a);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+
+    .team-input-a:focus { border-color: var(--team-a); }
+    .team-input-b:focus { border-color: var(--team-b); box-shadow: 0 0 0 3px rgba(219, 39, 119, 0.12); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-top: 1px solid var(--border);
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--team-a);
+      cursor: pointer;
+    }
+
+    /* BUTTONS */
+    .btn {
+      width: 100%;
+      padding: 14px 20px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s, background-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--team-a), #6366f1);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(79, 70, 229, 0.3);
+    }
+
+    .btn-secondary {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+    }
+    .btn-success:hover:not(:disabled) { background: var(--success-dark); }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25);
+    }
+    .btn-danger:hover:not(:disabled) { background: var(--danger-dark); }
+
+    .btn-warning {
+      background: var(--warning);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
+    }
+    .btn-warning:hover:not(:disabled) { background: var(--warning-dark); }
+
+    /* SCOREBOARD */
+    .scoreboard {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .score-box {
+      background: var(--surface);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      text-align: center;
+      border: 2px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.2s, border-color 0.2s, background-color 0.2s;
+    }
+
+    .score-box.active-a {
+      border-color: var(--team-a);
+      background: var(--team-a-light);
+      transform: translateY(-2px);
+    }
+
+    .score-box.active-b {
+      border-color: var(--team-b);
+      background: var(--team-b-light);
+      transform: translateY(-2px);
+    }
+
+    .score-team-name {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .score-box.active-a .score-team-name { color: var(--team-a); }
+    .score-box.active-b .score-team-name { color: var(--team-b); }
+
+    .score-value {
+      font-size: 1.9rem;
+      font-weight: 900;
+      line-height: 1.1;
+      margin-top: 2px;
+    }
+
+    .meta-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 0 4px;
+    }
+
+    .sound-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    /* TIMER */
+    .timer-wrapper {
+      background: var(--surface);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border);
+    }
+
+    .timer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .timer-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .timer-value {
+      font-size: 1.5rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .timer-value.urgent {
+      color: var(--danger);
+      animation: pulse 0.8s infinite alternate;
+    }
+
+    @keyframes pulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.1); }
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--success);
+      border-radius: 999px;
+      transition: width 0.25s linear, background-color 0.3s ease;
+    }
+
+    .progress-fill.warning { background: var(--warning); }
+    .progress-fill.danger { background: var(--danger); }
+
+    /* TABOO CARD */
+    .taboo-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      border: 2px solid var(--border);
+      animation: cardPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .taboo-card.shake {
+      animation: shake 0.35s ease;
+    }
+
+    .card-header {
+      padding: 22px 20px;
+      text-align: center;
+      color: #fff;
+      background: var(--team-a);
+    }
+
+    .card-header.team-b {
+      background: var(--team-b);
+    }
+
+    .card-word {
+      font-size: 1.85rem;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      word-break: break-word;
+    }
+
+    .card-body {
+      padding: 20px 24px 26px;
+    }
+
+    .taboo-label {
+      text-align: center;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: var(--danger);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .taboo-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .taboo-list li {
+      text-align: center;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text);
+      padding: 10px 12px;
+      background: #f8fafc;
+      border-radius: 10px;
+      border: 1px solid #edf2f7;
+    }
+
+    /* ACTION BUTTONS */
+    .actions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+
+    .action-btn {
+      flex-direction: column;
+      padding: 14px 8px;
+      gap: 4px;
+      font-size: 0.9rem;
+    }
+
+    .action-sub {
+      font-size: 0.75rem;
+      font-weight: 600;
+      opacity: 0.9;
+    }
+
+    /* READY & SUMMARY */
+    .turn-banner {
+      text-align: center;
+      padding: 28px 20px;
+    }
+
+    .turn-badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .badge-a { background: var(--team-a-light); color: var(--team-a); }
+    .badge-b { background: var(--team-b-light); color: var(--team-b); }
+
+    .turn-title {
+      font-size: 1.8rem;
+      font-weight: 900;
+      margin-bottom: 8px;
+    }
+
+    .summary-list {
+      list-style: none;
+      max-height: 220px;
+      overflow-y: auto;
+      margin: 16px 0;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .summary-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .summary-item:last-child { border-bottom: none; }
+    .tag {
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+      text-transform: uppercase;
+    }
+    .tag-ok { background: #d1fae5; color: #065f46; }
+    .tag-err { background: #fee2e2; color: #991b1b; }
+    .tag-skip { background: #fef3c7; color: #92400e; }
+
+    .winner-trophy {
+      font-size: 3.5rem;
+      margin-bottom: 8px;
+    }
+
+    .stats-row {
+      display: flex;
+      justify-content: space-around;
+      background: #f8fafc;
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      margin: 14px 0;
+    }
+
+    .stat-item strong {
+      display: block;
+      font-size: 1.4rem;
+      font-weight: 900;
+    }
+    .stat-item span {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+
+    <!-- SCHERMATA 1: SETUP -->
+    <section id="screen-setup" class="screen active">
+      <div class="logo-header">
+        <div class="logo-badge">Taboo</div>
+        <p class="subtitle">Il celebre gioco delle parole vietate &bull; 150 carte</p>
+      </div>
+
+      <div class="card-panel">
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="team-a-name">Squadra A</label>
+            <input type="text" id="team-a-name" class="team-input-a" value="Squadra A" maxlength="18" />
+          </div>
+          <div class="form-group">
+            <label for="team-b-name">Squadra B</label>
+            <input type="text" id="team-b-name" class="team-input-b" value="Squadra B" maxlength="18" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="timer-select">Durata Turno</label>
+            <select id="timer-select">
+              <option value="45">45 secondi</option>
+              <option value="60" selected>60 secondi</option>
+              <option value="90">90 secondi</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="win-mode">Modalità Vittoria</label>
+            <select id="win-mode">
+              <option value="score-20">Target 20 punti</option>
+              <option value="score-30" selected>Target 30 punti</option>
+              <option value="rounds-3">3 Round / squadra</option>
+              <option value="rounds-5">5 Round / squadra</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="penalty-mode">Regola Errore / Taboo</label>
+          <select id="penalty-mode">
+            <option value="subtract" selected>-1 punto alla squadra di turno</option>
+            <option value="opponent">+1 punto alla squadra avversaria</option>
+          </select>
+        </div>
+
+        <div class="toggle-row">
+          <span>Limite di 3 "Passo" per turno</span>
+          <input type="checkbox" id="limit-skip" checked />
+        </div>
+        <div class="toggle-row">
+          <span>Effetti sonori (Web Audio)</span>
+          <input type="checkbox" id="sound-enabled" checked />
+        </div>
+      </div>
+
+      <button id="btn-start-game" class="btn btn-primary">Avvia Partita</button>
+    </section>
+
+    <!-- SCHERMATA 2: PRONTO AL TURNO -->
+    <section id="screen-ready" class="screen">
+      <div class="meta-bar">
+        <span id="ready-round-info">Round 1</span>
+        <span id="ready-deck-info">Mazzo: 150 carte</span>
+      </div>
+
+      <div class="scoreboard">
+        <div id="ready-box-a" class="score-box">
+          <div class="score-team-name" id="ready-name-a">Squadra A</div>
+          <div class="score-value" id="ready-score-a">0</div>
+        </div>
+        <div id="ready-box-b" class="score-box">
+          <div class="score-team-name" id="ready-name-b">Squadra B</div>
+          <div class="score-value" id="ready-score-b">0</div>
+        </div>
+      </div>
+
+      <div class="card-panel turn-banner">
+        <span id="ready-turn-badge" class="turn-badge badge-a">Tocca a</span>
+        <h2 id="ready-turn-team" class="turn-title">Squadra A</h2>
+        <p class="subtitle">Passa il dispositivo a chi descrive. Non farti vedere dagli avversari, tranne dal controllore!</p>
+      </div>
+
+      <button id="btn-begin-turn" class="btn btn-primary">Inizia Turno</button>
+    </section>
+
+    <!-- SCHERMATA 3: TURNO ATTIVO -->
+    <section id="screen-play" class="screen">
+      <div class="meta-bar">
+        <span id="play-turn-info">Turno: Squadra A</span>
+        <button id="btn-toggle-sound" class="sound-btn" type="button">Audio: ON</button>
+      </div>
+
+      <div class="scoreboard">
+        <div id="play-box-a" class="score-box">
+          <div class="score-team-name" id="play-name-a">Squadra A</div>
+          <div class="score-value" id="play-score-a">0</div>
+        </div>
+        <div id="play-box-b" class="score-box">
+          <div class="score-team-name" id="play-name-b">Squadra B</div>
+          <div class="score-value" id="play-score-b">0</div>
+        </div>
+      </div>
+
+      <div class="timer-wrapper">
+        <div class="timer-top">
+          <span class="timer-label">TEMPO RIMASTO</span>
+          <span id="timer-display" class="timer-value">60</span>
+        </div>
+        <div class="progress-track">
+          <div id="timer-bar" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <div id="active-card" class="taboo-card">
+        <div id="card-header" class="card-header">
+          <div id="card-word" class="card-word">PAROLA</div>
+        </div>
+        <div class="card-body">
+          <div class="taboo-label">Parole Vietate</div>
+          <ul id="card-taboo-list" class="taboo-list">
+            <li>Taboo 1</li>
+            <li>Taboo 2</li>
+            <li>Taboo 3</li>
+            <li>Taboo 4</li>
+            <li>Taboo 5</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="actions-grid">
+        <button id="btn-correct" class="btn btn-success action-btn">
+          <span>Indovinata</span>
+          <span class="action-sub">+1 pt</span>
+        </button>
+        <button id="btn-taboo" class="btn btn-danger action-btn">
+          <span>Taboo</span>
+          <span id="taboo-sub-label" class="action-sub">-1 pt</span>
+        </button>
+        <button id="btn-skip" class="btn btn-warning action-btn">
+          <span>Passo</span>
+          <span id="skip-sub-label" class="action-sub">3 rim.</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- SCHERMATA 4: RIEPILOGO TURNO -->
+    <section id="screen-summary" class="screen">
+      <div class="card-panel turn-banner" style="padding-bottom: 16px;">
+        <span class="turn-badge" style="background:#fee2e2; color:#991b1b;">Tempo Scaduto!</span>
+        <h2 id="summary-title" class="turn-title">Riepilogo Turno</h2>
+
+        <div class="stats-row">
+          <div class="stat-item">
+            <strong id="sum-ok" style="color:var(--success)">0</strong>
+            <span>Indovinate</span>
+          </div>
+          <div class="stat-item">
+            <strong id="sum-err" style="color:var(--danger)">0</strong>
+            <span>Taboo</span>
+          </div>
+          <div class="stat-item">
+            <strong id="sum-skip" style="color:var(--warning)">0</strong>
+            <span>Passi</span>
+          </div>
+        </div>
+
+        <ul id="summary-list" class="summary-list"></ul>
+      </div>
+
+      <button id="btn-next-turn" class="btn btn-primary">Turno Successivo</button>
+    </section>
+
+    <!-- SCHERMATA 5: VITTORIA -->
+    <section id="screen-gameover" class="screen">
+      <div class="card-panel turn-banner">
+        <div class="winner-trophy">🏆</div>
+        <span class="turn-badge badge-a" id="winner-badge">Fine Partita</span>
+        <h2 id="winner-title" class="turn-title">Vince Squadra A!</h2>
+        <p id="winner-subtitle" class="subtitle"></p>
+
+        <div class="scoreboard" style="margin-top: 20px;">
+          <div class="score-box active-a">
+            <div class="score-team-name" id="final-name-a">Squadra A</div>
+            <div class="score-value" id="final-score-a">0</div>
+          </div>
+          <div class="score-box active-b">
+            <div class="score-team-name" id="final-name-b">Squadra B</div>
+            <div class="score-value" id="final-score-b">0</div>
+          </div>
+        </div>
+      </div>
+
+      <button id="btn-restart" class="btn btn-primary">Nuova Partita</button>
+    </section>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // DATABASE DI ESATTAMENTE 150 CARTE TABOO IN ITALIANO
+    // =========================================================================
+    const CARDS_DATABASE = [
+      { parola_principale: "Pizza", parole_taboo: ["Napoli", "Mozzarella", "Forno", "Impasto", "Pomodoro"] },
+      { parola_principale: "Caffè", parole_taboo: ["Espresso", "Tazzina", "Colazione", "Caffeina", "Bar"] },
+      { parola_principale: "Colosseo", parole_taboo: ["Roma", "Gladiatori", "Anfiteatro", "Antico", "Arena"] },
+      { parola_principale: "Gondola", parole_taboo: ["Venezia", "Canale", "Remo", "Barca", "Laguna"] },
+      { parola_principale: "Ferrari", parole_taboo: ["Rossa", "Maranello", "Formula 1", "Cavallino", "Veloce"] },
+      { parola_principale: "Gelato", parole_taboo: ["Cono", "Freddo", "Coppetta", "Gusto", "Crema"] },
+      { parola_principale: "Spaghetti", parole_taboo: ["Pasta", "Forchetta", "Sugo", "Lunghi", "Bollire"] },
+      { parola_principale: "Tiramisù", parole_taboo: ["Mascarpone", "Savoiardi", "Cacao", "Dolce", "Espresso"] },
+      { parola_principale: "Vespa", parole_taboo: ["Scooter", "Piaggio", "Moto", "Due ruote", "Vacanze"] },
+      { parola_principale: "Moka", parole_taboo: ["Bialetti", "Caffè", "Fornello", "Alluminio", "Filtro"] },
+      { parola_principale: "Aereo", parole_taboo: ["Volare", "Ali", "Pilota", "Aeroporto", "Cielo"] },
+      { parola_principale: "Treno", parole_taboo: ["Binari", "Stazione", "Vagone", "Biglietto", "Capotreno"] },
+      { parola_principale: "Bicicletta", parole_taboo: ["Pedali", "Sella", "Manubrio", "Catena", "Ruote"] },
+      { parola_principale: "Semaforo", parole_taboo: ["Rosso", "Verde", "Giallo", "Incrocio", "Insegnale"] },
+      { parola_principale: "Ombrello", parole_taboo: ["Pioggia", "Aprire", "Bagnarsi", "Manico", "Acqua"] },
+      { parola_principale: "Orologio", parole_taboo: ["Tempo", "Lancette", "Polso", "Minuti", "Sveglia"] },
+      { parola_principale: "Specchio", parole_taboo: ["Riflesso", "Vetro", "Guardarsi", "Immagine", "Bagno"] },
+      { parola_principale: "Chiave", parole_taboo: ["Serratura", "Porta", "Aprire", "Mazzo", "Metallo"] },
+      { parola_principale: "Forbici", parole_taboo: ["Tagliare", "Carta", "Lame", "Aprire", "Capelli"] },
+      { parola_principale: "Spazzolino", parole_taboo: ["Denti", "Dentifricio", "Lavare", "Bocca", "Setole"] },
+      { parola_principale: "Cuscino", parole_taboo: ["Letto", "Dormire", "Testa", "Morbido", "Federa"] },
+      { parola_principale: "Frigorifero", parole_taboo: ["Freddo", "Cibo", "Cucina", "Congelatore", "Conservare"] },
+      { parola_principale: "Lavatrice", parole_taboo: ["Vestiti", "Detersivo", "Centrifuga", "Pulire", "Oblò"] },
+      { parola_principale: "Ascensore", parole_taboo: ["Piani", "Palazzo", "Salire", "Bottone", "Scale"] },
+      { parola_principale: "Bussola", parole_taboo: ["Nord", "Sud", "Orientarsi", "Ago", "Mappa"] },
+      { parola_principale: "Telescopio", parole_taboo: ["Stelle", "Pianeti", "Lente", "Astronomia", "Guardare"] },
+      { parola_principale: "Microscopio", parole_taboo: ["Piccolo", "Laboratorio", "Cellule", "Ingrandire", "Scienza"] },
+      { parola_principale: "Chitarra", parole_taboo: ["Corde", "Suonare", "Plettro", "Musica", "Manico"] },
+      { parola_principale: "Pianoforte", parole_taboo: ["Tasti", "Bianchi", "Neri", "Coda", "Suonare"] },
+      { parola_principale: "Violino", parole_taboo: ["Archetto", "Corde", "Orchestra", "Stradivari", "Classica"] },
+      { parola_principale: "Batteria", parole_taboo: ["Bacchette", "Tamburo", "Ritmo", "Piatto", "Suonare"] },
+      { parola_principale: "Microfono", parole_taboo: ["Cantare", "Voce", "Palco", "Suono", "Amplificatore"] },
+      { parola_principale: "Cinema", parole_taboo: ["Film", "Schermo", "Popcorn", "Biglietto", "Buio"] },
+      { parola_principale: "Teatro", parole_taboo: ["Attori", "Palco", "Sipario", "Pubblico", "Recitare"] },
+      { parola_principale: "Museo", parole_taboo: ["Quadri", "Arte", "Statue", "Guida", "Mostra"] },
+      { parola_principale: "Biblioteca", parole_taboo: ["Libri", "Silenzio", "Prestito", "Scaffale", "Leggere"] },
+      { parola_principale: "Università", parole_taboo: ["Laurea", "Esami", "Professore", "Studenti", "Tesi"] },
+      { parola_principale: "Ospedale", parole_taboo: ["Medici", "Malati", "Infermieri", "Letto", "Emergenza"] },
+      { parola_principale: "Farmacia", parole_taboo: ["Medicine", "Ricetta", "Croce", "Pillole", "Sciroppo"] },
+      { parola_principale: "Ristorante", parole_taboo: ["Cameriere", "Menù", "Conto", "Tavolo", "Mangiare"] },
+      { parola_principale: "Supermercato", parole_taboo: ["Carrello", "Cassa", "Spesa", "Scaffali", "Prodotti"] },
+      { parola_principale: "Spiaggia", parole_taboo: ["Sabbia", "Mare", "Ombrellone", "Sole", "Estate"] },
+      { parola_principale: "Montagna", parole_taboo: ["Vetta", "Neve", "Sentiero", "Altezza", "Escursione"] },
+      { parola_principale: "Deserto", parole_taboo: ["Sabbia", "Cammello", "Caldo", "Oasi", "Arido"] },
+      { parola_principale: "Foresta", parole_taboo: ["Alberi", "Legno", "Animali", "Verde", "Natura"] },
+      { parola_principale: "Vulcano", parole_taboo: ["Lava", "Cratere", "Eruzione", "Cenere", "Magma"] },
+      { parola_principale: "Arcobaleno", parole_taboo: ["Colori", "Pioggia", "Sole", "Cielo", "Arco"] },
+      { parola_principale: "Fulmine", parole_taboo: ["Tuono", "Temporale", "Lampo", "Elettricità", "Saetta"] },
+      { parola_principale: "Neve", parole_taboo: ["Freddo", "Inverno", "Bianca", "Pupazzo", "Sciare"] },
+      { parola_principale: "Terremoto", parole_taboo: ["Scossa", "Terra", "Richter", "Sisma", "Crollo"] },
+      { parola_principale: "Luna", parole_taboo: ["Notte", "Satellite", "Crateri", "Maree", "Piena"] },
+      { parola_principale: "Sole", parole_taboo: ["Stella", "Luce", "Caldo", "Giorno", "Raggi"] },
+      { parola_principale: "Astronauta", parole_taboo: ["Spazio", "Razzo", "Tuta", "Orbita", "NASA"] },
+      { parola_principale: "Pinguino", parole_taboo: ["Polo", "Ghiaccio", "Uccello", "Nero", "Bianco"] },
+      { parola_principale: "Elefante", parole_taboo: ["Proboscide", "Orecchie", "Zanne", "Avorio", "Grande"] },
+      { parola_principale: "Giraffa", parole_taboo: ["Collo", "Macchie", "Alta", "Savana", "Foglie"] },
+      { parola_principale: "Leone", parole_taboo: ["Criniera", "Re", "Savana", "Ruggito", "Felino"] },
+      { parola_principale: "Delfino", parole_taboo: ["Mare", "Intelligente", "Saltare", "Pinna", "Mammifero"] },
+      { parola_principale: "Squalo", parole_taboo: ["Denti", "Pinna", "Oceano", "Predatore", "Attacco"] },
+      { parola_principale: "Farfalla", parole_taboo: ["Ali", "Bruco", "Bozzolo", "Fiore", "Colorata"] },
+      { parola_principale: "Ape", parole_taboo: ["Miele", "Pungiglione", "Alveare", "Ronzare", "Regina"] },
+      { parola_principale: "Ragno", parole_taboo: ["Ragnatela", "Zampe", "Otto", "Insetto", "Veleno"] },
+      { parola_principale: "Tartaruga", parole_taboo: ["Guscio", "Lenta", "Mare", "Verde", "Carapace"] },
+      { parola_principale: "Pappagallo", parole_taboo: ["Ripetere", "Becco", "Piume", "Colorato", "Pirata"] },
+      { parola_principale: "Pipistrello", parole_taboo: ["Notte", "Vampiro", "Grotta", "Ali", "Testa in giù"] },
+      { parola_principale: "Camaleonte", parole_taboo: ["Colore", "Lingua", "Cambiare", "Mimetizzarsi", "Rettile"] },
+      { parola_principale: "Canguro", parole_taboo: ["Australia", "Marsupio", "Saltare", "Cucciolo", "Boxe"] },
+      { parola_principale: "Cammello", parole_taboo: ["Gobbe", "Deserto", "Acqua", "Sabbia", "Carovana"] },
+      { parola_principale: "Gufo", parole_taboo: ["Notte", "Occhi", "Saggio", "Albero", "Verso"] },
+      { parola_principale: "Calcio", parole_taboo: ["Pallone", "Porta", "Arbitro", "Gol", "Squadra"] },
+      { parola_principale: "Tennis", parole_taboo: ["Racchetta", "Rete", "Set", "Wimbledon", "Pallina"] },
+      { parola_principale: "Basket", parole_taboo: ["Canestro", "Palla", "NBA", "Rimbalzo", "Altezza"] },
+      { parola_principale: "Nuoto", parole_taboo: ["Piscina", "Acqua", "Stile", "Bracciata", "Costume"] },
+      { parola_principale: "Pallavolo", parole_taboo: ["Rete", "Schiacciata", "Alzatore", "Muro", "Sei"] },
+      { parola_principale: "Ciclismo", parole_taboo: ["Giro", "Tappa", "Maglia", "Salita", "Sella"] },
+      { parola_principale: "Boxe", parole_taboo: ["Guantoni", "Ring", "Pugno", "Arbitro", "KO"] },
+      { parola_principale: "Scacchi", parole_taboo: ["Re", "Regina", "Scacchiera", "Scacco matto", "Pedone"] },
+      { parola_principale: "Poker", parole_taboo: ["Carte", "Bluff", "Fiches", "Tavolo", "Scala"] },
+      { parola_principale: "Maratona", parole_taboo: ["Correre", "Chilometri", "Gara", "Resistenza", "Traguardo"] },
+      { parola_principale: "Pattinaggio", parole_taboo: ["Ghiaccio", "Lama", "Rotelle", "Scivolare", "Equilibrio"] },
+      { parola_principale: "Surf", parole_taboo: ["Onda", "Tavola", "Mare", "Hawaii", "Equilibrio"] },
+      { parola_principale: "Danza", parole_taboo: ["Musica", "Passi", "Ballare", "Ritmo", "Coreografia"] },
+      { parola_principale: "Yoga", parole_taboo: ["Respiro", "Tappetino", "Meditazione", "Posizioni", "India"] },
+      { parola_principale: "Smartphone", parole_taboo: ["Telefono", "App", "Schermo", "Touch", "Batteria"] },
+      { parola_principale: "Computer", parole_taboo: ["Tastiera", "Mouse", "Monitor", "Internet", "Software"] },
+      { parola_principale: "Internet", parole_taboo: ["Rete", "Wi-Fi", "Sito", "Navigare", "Connessione"] },
+      { parola_principale: "Password", parole_taboo: ["Segreta", "Accesso", "Lettere", "Numeri", "Sicurezza"] },
+      { parola_principale: "Email", parole_taboo: ["Posta", "Chiocciola", "Inviare", "Messaggio", "Allegato"] },
+      { parola_principale: "Selfie", parole_taboo: ["Foto", "Autoscatto", "Viso", "Fotocamera", "Social"] },
+      { parola_principale: "Drone", parole_taboo: ["Volare", "Telecomando", "Eliche", "Ripresa", "Telecamera"] },
+      { parola_principale: "Robot", parole_taboo: ["Macchina", "Metallo", "Intelligenza", "Automa", "Programma"] },
+      { parola_principale: "Fotografia", parole_taboo: ["Scatto", "Obiettivo", "Flash", "Ricordo", "Immagine"] },
+      { parola_principale: "Televisore", parole_taboo: ["Canali", "Telecomando", "Schermo", "Programma", "Divano"] },
+      { parola_principale: "Radio", parole_taboo: ["Frequenza", "Ascoltare", "Antenna", "Musica", "Speaker"] },
+      { parola_principale: "Giornale", parole_taboo: ["Notizie", "Carta", "Edicola", "Articolo", "Leggere"] },
+      { parola_principale: "Romanzo", parole_taboo: ["Libro", "Storia", "Capitoli", "Autore", "Trama"] },
+      { parola_principale: "Poesia", parole_taboo: ["Versi", "Rima", "Strofa", "Autore", "Sentimento"] },
+      { parola_principale: "Dizionario", parole_taboo: ["Significato", "Parole", "Alfabeto", "Definizione", "Cercare"] },
+      { parola_principale: "Passaporto", parole_taboo: ["Viaggio", "Documento", "Frontiera", "Visto", "Aereo"] },
+      { parola_principale: "Valigia", parole_taboo: ["Vestiti", "Partenza", "Bagaglio", "Ruote", "Chiudere"] },
+      { parola_principale: "Hotel", parole_taboo: ["Camera", "Reception", "Dormire", "Stelle", "Prenotare"] },
+      { parola_principale: "Campeggio", parole_taboo: ["Tenda", "Sacco a pelo", "Fuoco", "Natura", "Torcia"] },
+      { parola_principale: "Picnic", parole_taboo: ["Prato", "Coperta", "Cestino", "Panini", "Parco"] },
+      { parola_principale: "Matrimonio", parole_taboo: ["Sposi", "Anello", "Festa", "Abito", "Chiesa"] },
+      { parola_principale: "Compleanno", parole_taboo: ["Torta", "Candeline", "Regali", "Età", "Auguri"] },
+      { parola_principale: "Natale", parole_taboo: ["Albero", "Regali", "Dicembre", "Babbo", "Presepe"] },
+      { parola_principale: "Carnevale", parole_taboo: ["Maschera", "Coriandoli", "Costume", "Sfilata", "Festa"] },
+      { parola_principale: "Halloween", parole_taboo: ["Zucca", "Dolcetto", "Scherzetto", "Paura", "Ottobre"] },
+      { parola_principale: "Capodanno", parole_taboo: ["Mezzanotte", "Brindisi", "Fuochi", "Anno", "Conto"] },
+      { parola_principale: "Pirata", parole_taboo: ["Nave", "Tesoro", "Benda", "Uncino", "Bandiera"] },
+      { parola_principale: "Mago", parole_taboo: ["Bacchetta", "Cappello", "Trucco", "Incantesimo", "Coniglio"] },
+      { parola_principale: "Vampiro", parole_taboo: ["Sangue", "Aglio", "Denti", "Notte", "Dracula"] },
+      { parola_principale: "Fantasma", parole_taboo: ["Lenzuolo", "Spirito", "Paura", "Trasparente", "Castello"] },
+      { parola_principale: "Drago", parole_taboo: ["Fuoco", "Ali", "Squame", "Leggenda", "Principessa"] },
+      { parola_principale: "Detective", parole_taboo: ["Indizi", "Mistero", "Lente", "Colpevole", "Indagine"] },
+      { parola_principale: "Vigile del fuoco", parole_taboo: ["Incendio", "Acqua", "Scala", "Sirena", "Fiamme"] },
+      { parola_principale: "Architetto", parole_taboo: ["Progetto", "Casa", "Disegno", "Edificio", "Pianta"] },
+      { parola_principale: "Avvocato", parole_taboo: ["Tribunale", "Legge", "Processo", "Giudice", "Difesa"] },
+      { parola_principale: "Cuoco", parole_taboo: ["Cucina", "Padella", "Ricetta", "Cappello", "Pentola"] },
+      { parola_principale: "Pittore", parole_taboo: ["Pennello", "Tela", "Colori", "Quadro", "Tavolozza"] },
+      { parola_principale: "Idraulico", parole_taboo: ["Tubi", "Acqua", "Perdita", "Rubinetto", "Chiave"] },
+      { parola_principale: "Giardiniere", parole_taboo: ["Piante", "Fiori", "Annaffiare", "Prato", "Forbici"] },
+      { parola_principale: "Parrucchiere", parole_taboo: ["Capelli", "Taglio", "Phon", "Salone", "Pettine"] },
+      { parola_principale: "Panettiere", parole_taboo: ["Pane", "Farina", "Forno", "Lievito", "Notte"] },
+      { parola_principale: "Cioccolato", parole_taboo: ["Cacao", "Dolce", "Tavoletta", "Fondente", "Latte"] },
+      { parola_principale: "Formaggio", parole_taboo: ["Latte", "Mucca", "Stagionato", "Topo", "Fetta"] },
+      { parola_principale: "Miele", parole_taboo: ["Ape", "Dolce", "Barattolo", "Nettare", "Dorato"] },
+      { parola_principale: "Limone", parole_taboo: ["Giallo", "Aspro", "Succo", "Agrume", "Spremuta"] },
+      { parola_principale: "Fragola", parole_taboo: ["Rossa", "Frutto", "Semi", "Panna", "Dolce"] },
+      { parola_principale: "Anguria", parole_taboo: ["Estate", "Semi", "Verde", "Rossa", "Acqua"] },
+      { parola_principale: "Cipolla", parole_taboo: ["Piangere", "Strati", "Odore", "Tagliare", "Soffritto"] },
+      { parola_principale: "Aglio", parole_taboo: ["Spicchio", "Alito", "Vampiro", "Odore", "Cucina"] },
+      { parola_principale: "Popcorn", parole_taboo: ["Mais", "Cinema", "Scoppiare", "Sale", "Caldi"] },
+      { parola_principale: "Colazione", parole_taboo: ["Mattina", "Cornetto", "Latte", "Caffè", "Pasto"] },
+      { parola_principale: "Sogno", parole_taboo: ["Dormire", "Notte", "Incubo", "Desiderio", "Letto"] },
+      { parola_principale: "Segreto", parole_taboo: ["Dire", "Nascosto", "Confidenza", "Orecchio", "Mantenere"] },
+      { parola_principale: "Silenzio", parole_taboo: ["Rumore", "Parlare", "Quiet", "Audio", "Zitto"] },
+      { parola_principale: "Sorriso", parole_taboo: ["Bocca", "Felice", "Denti", "Ridere", "Faccia"] },
+      { parola_principale: "Fortuna", parole_taboo: ["Caso", "Quadrifoglio", "Sfortuna", "Vincere", "Destino"] },
+      { parola_principale: "Coraggio", parole_taboo: ["Paura", "Eroe", "Affrontare", "Rischio", "Forza"] },
+      { parola_principale: "Pazienza", parole_taboo: ["Aspettare", "Calma", "Tempo", "Virtù", "Nervoso"] },
+      { parola_principale: "Gelosia", parole_taboo: ["Invidia", "Amore", "Coppia", "Possesso", "Tradimento"] },
+      { parola_principale: "Nostalgia", parole_taboo: ["Passato", "Ricordo", "Mancanza", "Tristezza", "Tempo"] },
+      { parola_principale: "Libertà", parole_taboo: ["Prigione", "Scegliere", "Catene", "Indipendente", "Libero"] },
+      { parola_principale: "Amicizia", parole_taboo: ["Legame", "Fiducia", "Compagno", "Aiuto", "Condividere"] },
+      { parola_principale: "Ombra", parole_taboo: ["Luce", "Sole", "Buio", "Sagoma", "Riflesso"] },
+      { parola_principale: "Eco", parole_taboo: ["Voce", "Ripetere", "Montagna", "Suono", "Grotta"] },
+      { parola_principale: "Labirinto", parole_taboo: ["Uscita", "Perdersi", "Muri", "Percorso", "Minotauro"] },
+      { parola_principale: "Bussare", parole_taboo: ["Porta", "Nocche", "Entrare", "Avanti", "Rumore"] },
+      { parola_principale: "Sbadiglio", parole_taboo: ["Sonno", "Bocca", "Noia", "Stanco", "Contagioso"] }
+    ];
+
+    // Controllo di sicurezza in console per verificare il conteggio esatto
+    console.assert(CARDS_DATABASE.length === 150, `Attese 150 carte, trovate ${CARDS_DATABASE.length}`);
+
+    // =========================================================================
+    // AUDIO SYNTHESIZER (WEB AUDIO API) - ZERO FILE ESTERNI
+    // =========================================================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume();
+        }
+      }
+
+      playTone(freq, duration, type = "sine", volume = 0.15) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+
+        gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + duration);
+      }
+
+      playSuccess() {
+        this.playTone(523.25, 0.12, "triangle", 0.18);
+        setTimeout(() => this.playTone(659.25, 0.18, "triangle", 0.18), 80);
+      }
+
+      playError() {
+        this.playTone(180, 0.25, "sawtooth", 0.16);
+      }
+
+      playSkip() {
+        this.playTone(320, 0.1, "sine", 0.12);
+      }
+
+      playTick() {
+        this.playTone(880, 0.05, "square", 0.06);
+      }
+
+      playBuzzer() {
+        this.playTone(150, 0.55, "sawtooth", 0.22);
+        setTimeout(() => this.playTone(120, 0.45, "sawtooth", 0.22), 180);
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    // =========================================================================
+    // STATO DI GIOCO
+    // =========================================================================
+    const state = {
+      teams: [
+        { name: "Squadra A", score: 0, turnsPlayed: 0 },
+        { name: "Squadra B", score: 0, turnsPlayed: 0 }
+      ],
+      currentTeam: 0, // 0 = A, 1 = B
+      round: 1,
+      turnDuration: 60,
+      winMode: "score", // "score" o "rounds"
+      winTarget: 30,
+      penaltyMode: "subtract", // "subtract" o "opponent"
+      limitSkip: true,
+      maxSkips: 3,
+      skipsLeft: 3,
+
+      deck: [],
+      currentCard: null,
+      turnHistory: [],
+
+      timeLeft: 60,
+      timerId: null,
+      isTurnActive: false
+    };
+
+    // =========================================================================
+    // ALGORITMO FISHER-YATES SHUFFLE
+    // =========================================================================
+    function shuffleArray(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function refillDeckIfNeeded() {
+      if (state.deck.length === 0) {
+        state.deck = shuffleArray(CARDS_DATABASE);
+      }
+    }
+
+    function drawCard() {
+      refillDeckIfNeeded();
+      state.currentCard = state.deck.pop();
+      renderCard(state.currentCard);
+    }
+
+    // =========================================================================
+    // NAVIGAZIONE SCHERMATE
+    // =========================================================================
+    const screens = {
+      setup: document.getElementById("screen-setup"),
+      ready: document.getElementById("screen-ready"),
+      play: document.getElementById("screen-play"),
+      summary: document.getElementById("screen-summary"),
+      gameover: document.getElementById("screen-gameover")
+    };
+
+    function showScreen(name) {
+      Object.values(screens).forEach(el => el.classList.remove("active"));
+      screens[name].classList.add("active");
+    }
+
+    // =========================================================================
+    // ELEMENTI DOM
+    // =========================================================================
+    const el = {
+      teamAInput: document.getElementById("team-a-name"),
+      teamBInput: document.getElementById("team-b-name"),
+      timerSelect: document.getElementById("timer-select"),
+      winModeSelect: document.getElementById("win-mode"),
+      penaltySelect: document.getElementById("penalty-mode"),
+      limitSkipCheck: document.getElementById("limit-skip"),
+      soundCheck: document.getElementById("sound-enabled"),
+      btnStartGame: document.getElementById("btn-start-game"),
+
+      readyRoundInfo: document.getElementById("ready-round-info"),
+      readyDeckInfo: document.getElementById("ready-deck-info"),
+      readyBoxA: document.getElementById("ready-box-a"),
+      readyBoxB: document.getElementById("ready-box-b"),
+      readyNameA: document.getElementById("ready-name-a"),
+      readyNameB: document.getElementById("ready-name-b"),
+      readyScoreA: document.getElementById("ready-score-a"),
+      readyScoreB: document.getElementById("ready-score-b"),
+      readyTurnBadge: document.getElementById("ready-turn-badge"),
+      readyTurnTeam: document.getElementById("ready-turn-team"),
+      btnBeginTurn: document.getElementById("btn-begin-turn"),
+
+      playTurnInfo: document.getElementById("play-turn-info"),
+      btnToggleSound: document.getElementById("btn-toggle-sound"),
+      playBoxA: document.getElementById("play-box-a"),
+      playBoxB: document.getElementById("play-box-b"),
+      playNameA: document.getElementById("play-name-a"),
+      playNameB: document.getElementById("play-name-b"),
+      playScoreA: document.getElementById("play-score-a"),
+      playScoreB: document.getElementById("play-score-b"),
+      timerDisplay: document.getElementById("timer-display"),
+      timerBar: document.getElementById("timer-bar"),
+
+      activeCard: document.getElementById("active-card"),
+      cardHeader: document.getElementById("card-header"),
+      cardWord: document.getElementById("card-word"),
+      cardTabooList: document.getElementById("card-taboo-list"),
+
+      btnCorrect: document.getElementById("btn-correct"),
+      btnTaboo: document.getElementById("btn-taboo"),
+      btnSkip: document.getElementById("btn-skip"),
+      tabooSubLabel: document.getElementById("taboo-sub-label"),
+      skipSubLabel: document.getElementById("skip-sub-label"),
+
+      summaryTitle: document.getElementById("summary-title"),
+      sumOk: document.getElementById("sum-ok"),
+      sumErr: document.getElementById("sum-err"),
+      sumSkip: document.getElementById("sum-skip"),
+      summaryList: document.getElementById("summary-list"),
+      btnNextTurn: document.getElementById("btn-next-turn"),
+
+      winnerBadge: document.getElementById("winner-badge"),
+      winnerTitle: document.getElementById("winner-title"),
+      winnerSubtitle: document.getElementById("winner-subtitle"),
+      finalNameA: document.getElementById("final-name-a"),
+      finalNameB: document.getElementById("final-name-b"),
+      finalScoreA: document.getElementById("final-score-a"),
+      finalScoreB: document.getElementById("final-score-b"),
+      btnRestart: document.getElementById("btn-restart")
+    };
+
+    // =========================================================================
+    // LOGICA DI RENDERING
+    // =========================================================================
+    function updateScoreboards() {
+      const a = state.teams[0];
+      const b = state.teams[1];
+
+      el.readyNameA.textContent = a.name;
+      el.readyNameB.textContent = b.name;
+      el.readyScoreA.textContent = a.score;
+      el.readyScoreB.textContent = b.score;
+
+      el.playNameA.textContent = a.name;
+      el.playNameB.textContent = b.name;
+      el.playScoreA.textContent = a.score;
+      el.playScoreB.textContent = b.score;
+
+      el.readyBoxA.classList.toggle("active-a", state.currentTeam === 0);
+      el.readyBoxB.classList.toggle("active-b", state.currentTeam === 1);
+      el.playBoxA.classList.toggle("active-a", state.currentTeam === 0);
+      el.playBoxB.classList.toggle("active-b", state.currentTeam === 1);
+    }
+
+    function updateReadyScreen() {
+      const activeTeam = state.teams[state.currentTeam];
+      el.readyRoundInfo.textContent = `Round ${state.round}`;
+      el.readyDeckInfo.textContent = `Mazzo: ${state.deck.length} carte`;
+      el.readyTurnTeam.textContent = activeTeam.name;
+
+      el.readyTurnBadge.className = "turn-badge " + (state.currentTeam === 0 ? "badge-a" : "badge-b");
+      updateScoreboards();
+      showScreen("ready");
+    }
+
+    function renderCard(card) {
+      // Riavvia animazione pop
+      el.activeCard.classList.remove("shake");
+      void el.activeCard.offsetWidth;
+      el.activeCard.style.animation = "none";
+      void el.activeCard.offsetWidth;
+      el.activeCard.style.animation = "cardPop 0.28s cubic-bezier(0.22, 1, 0.36, 1)";
+
+      el.cardHeader.className = "card-header" + (state.currentTeam === 1 ? " team-b" : "");
+      el.cardWord.textContent = card.parola_principale;
+
+      el.cardTabooList.innerHTML = "";
+      card.parole_taboo.forEach(word => {
+        const li = document.createElement("li");
+        li.textContent = word;
+        el.cardTabooList.appendChild(li);
+      });
+    }
+
+    function updateSkipButton() {
+      if (!state.limitSkip) {
+        el.skipSubLabel.textContent = "0 pt";
+        el.btnSkip.disabled = !state.isTurnActive;
+      } else {
+        el.skipSubLabel.textContent = `${state.skipsLeft} rim.`;
+        el.btnSkip.disabled = !state.isTurnActive || state.skipsLeft <= 0;
+      }
+    }
+
+    function updateTimerUI() {
+      el.timerDisplay.textContent = state.timeLeft;
+      const pct = Math.max(0, (state.timeLeft / state.turnDuration) * 100);
+      el.timerBar.style.width = pct + "%";
+
+      el.timerBar.classList.remove("warning", "danger");
+      el.timerDisplay.classList.remove("urgent");
+
+      if (state.timeLeft <= 10) {
+        el.timerBar.classList.add("danger");
+        el.timerDisplay.classList.add("urgent");
+      } else if (state.timeLeft <= 20) {
+        el.timerBar.classList.add("warning");
+      }
+    }
+
+    function setControlsEnabled(enabled) {
+      el.btnCorrect.disabled = !enabled;
+      el.btnTaboo.disabled = !enabled;
+      updateSkipButton();
+    }
+
+    // =========================================================================
+    // AZIONI DI GIOCO
+    // =========================================================================
+    function startGame() {
+      sound.init();
+      const nameA = el.teamAInput.value.trim() || "Squadra A";
+      const nameB = el.teamBInput.value.trim() || "Squadra B";
+
+      state.teams = [
+        { name: nameA, score: 0, turnsPlayed: 0 },
+        { name: nameB, score: 0, turnsPlayed: 0 }
+      ];
+      state.currentTeam = 0;
+      state.round = 1;
+      state.turnDuration = parseInt(el.timerSelect.value, 10);
+      state.penaltyMode = el.penaltySelect.value;
+      state.limitSkip = el.limitSkipCheck.checked;
+      sound.enabled = el.soundCheck.checked;
+      el.btnToggleSound.textContent = sound.enabled ? "Audio: ON" : "Audio: OFF";
+
+      const [mode, val] = el.winModeSelect.value.split("-");
+      state.winMode = mode;
+      state.winTarget = parseInt(val, 10);
+
+      el.tabooSubLabel.textContent = state.penaltyMode === "subtract" ? "-1 pt" : "+1 avv.";
+
+      // Mischia il mazzo da 150 carte
+      state.deck = shuffleArray(CARDS_DATABASE);
+      updateReadyScreen();
+    }
+
+    function beginTurn() {
+      sound.init();
+      state.turnHistory = [];
+      state.skipsLeft = state.maxSkips;
+      state.timeLeft = state.turnDuration;
+      state.isTurnActive = true;
+
+      const activeTeam = state.teams[state.currentTeam];
+      el.playTurnInfo.textContent = `Turno: ${activeTeam.name} (Round ${state.round})`;
+
+      updateScoreboards();
+      updateTimerUI();
+      setControlsEnabled(true);
+      drawCard();
+      showScreen("play");
+
+      clearInterval(state.timerId);
+      state.timerId = setInterval(() => {
+        state.timeLeft--;
+        updateTimerUI();
+
+        if (state.timeLeft > 0 && state.timeLeft <= 5) {
+          sound.playTick();
+        }
+
+        if (state.timeLeft <= 0) {
+          endTurn();
+        }
+      }, 1000);
+    }
+
+    function handleAction(type) {
+      if (!state.isTurnActive || !state.currentCard) return;
+
+      const cardWord = state.currentCard.parola_principale;
+
+      if (type === "correct") {
+        state.teams[state.currentTeam].score += 1;
+        state.turnHistory.push({ word: cardWord, status: "ok", label: "Indovinata" });
+        sound.playSuccess();
+      } else if (type === "taboo") {
+        if (state.penaltyMode === "subtract") {
+          state.teams[state.currentTeam].score -= 1;
+        } else {
+          const other = state.currentTeam === 0 ? 1 : 0;
+          state.teams[other].score += 1;
+        }
+        state.turnHistory.push({ word: cardWord, status: "err", label: "Taboo" });
+        sound.playError();
+        el.activeCard.classList.add("shake");
+      } else if (type === "skip") {
+        if (state.limitSkip) {
+          if (state.skipsLeft <= 0) return;
+          state.skipsLeft--;
+        }
+        state.turnHistory.push({ word: cardWord, status: "skip", label: "Passo" });
+        sound.playSkip();
+      }
+
+      updateScoreboards();
+      updateSkipButton();
+      drawCard();
+    }
+
+    function endTurn() {
+      clearInterval(state.timerId);
+      state.timerId = null;
+      state.isTurnActive = false;
+      setControlsEnabled(false);
+      sound.playBuzzer();
+
+      state.teams[state.currentTeam].turnsPlayed += 1;
+
+      // Popola riepilogo
+      const activeTeam = state.teams[state.currentTeam];
+      el.summaryTitle.textContent = `Turno di ${activeTeam.name}`;
+
+      let ok = 0, err = 0, skip = 0;
+      el.summaryList.innerHTML = "";
+
+      if (state.turnHistory.length === 0) {
+        const li = document.createElement("li");
+        li.className = "summary-item";
+        li.innerHTML = `<span style="color:var(--text-muted)">Nessuna carta giocata</span>`;
+        el.summaryList.appendChild(li);
+      } else {
+        state.turnHistory.forEach(item => {
+          if (item.status === "ok") ok++;
+          if (item.status === "err") err++;
+          if (item.status === "skip") skip++;
+
+          const li = document.createElement("li");
+          li.className = "summary-item";
+          const tagClass = item.status === "ok" ? "tag-ok" : item.status === "err" ? "tag-err" : "tag-skip";
+          li.innerHTML = `<span>${item.word}</span><span class="tag ${tagClass}">${item.label}</span>`;
+          el.summaryList.appendChild(li);
+        });
+      }
+
+      el.sumOk.textContent = ok;
+      el.sumErr.textContent = err;
+      el.sumSkip.textContent = skip;
+
+      showScreen("summary");
+    }
+
+    function checkWinCondition() {
+      const a = state.teams[0];
+      const b = state.teams[1];
+
+      // In modalità punteggio, controlliamo dopo che entrambe hanno giocato lo stesso numero di turni
+      // oppure appena una raggiunge il target a fine round.
+      if (state.winMode === "score" && a.turnsPlayed === b.turnsPlayed) {
+        if (a.score >= state.winTarget || b.score >= state.winTarget) {
+          if (a.score !== b.score) {
+            return a.score > b.score ? 0 : 1;
+          }
+          // In caso di pareggio oltre il target, si continua ad oltranza
+          return null;
+        }
+      }
+
+      if (state.winMode === "rounds") {
+        if (a.turnsPlayed >= state.winTarget && b.turnsPlayed >= state.winTarget) {
+          if (a.score > b.score) return 0;
+          if (b.score > a.score) return 1;
+          return -1; // Pareggio
+        }
+      }
+
+      return null;
+    }
+
+    function nextTurn() {
+      const winner = checkWinCondition();
+
+      if (winner !== null) {
+        el.finalNameA.textContent = state.teams[0].name;
+        el.finalNameB.textContent = state.teams[1].name;
+        el.finalScoreA.textContent = state.teams[0].score;
+        el.finalScoreB.textContent = state.teams[1].score;
+
+        if (winner === -1) {
+          el.winnerTitle.textContent = "Pareggio!";
+          el.winnerSubtitle.textContent = "Che sfida equilibrata! Provate la rivincita.";
+          el.winnerBadge.className = "turn-badge";
+          el.winnerBadge.style.background = "#e2e8f0";
+          el.winnerBadge.style.color = "#1e293b";
+        } else {
+          const winTeam = state.teams[winner];
+          el.winnerTitle.textContent = `Vince ${winTeam.name}!`;
+          el.winnerSubtitle.textContent = `Partita terminata con ${winTeam.score} punti.`;
+          el.winnerBadge.className = "turn-badge " + (winner === 0 ? "badge-a" : "badge-b");
+          el.winnerBadge.style = "";
+        }
+
+        showScreen("gameover");
+        return;
+      }
+
+      // Passa alla squadra successiva
+      if (state.currentTeam === 1) {
+        state.currentTeam = 0;
+        state.round += 1;
+      } else {
+        state.currentTeam = 1;
+      }
+
+      updateReadyScreen();
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    el.btnStartGame.addEventListener("click", startGame);
+    el.btnBeginTurn.addEventListener("click", beginTurn);
+    el.btnCorrect.addEventListener("click", () => handleAction("correct"));
+    el.btnTaboo.addEventListener("click", () => handleAction("taboo"));
+    el.btnSkip.addEventListener("click", () => handleAction("skip"));
+    el.btnNextTurn.addEventListener("click", nextTurn);
+    el.btnRestart.addEventListener("click", () => showScreen("setup"));
+
+    el.btnToggleSound.addEventListener("click", () => {
+      sound.enabled = !sound.enabled;
+      el.btnToggleSound.textContent = sound.enabled ? "Audio: ON" : "Audio: OFF";
+      el.soundCheck.checked = sound.enabled;
+    });
+  </script>
+</body>
+</html>
